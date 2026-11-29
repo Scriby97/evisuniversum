@@ -1,0 +1,46 @@
+# Veröffentlicht das Sanity Studio automatisch, sobald sich auf master etwas im Ordner studio/ ändert
+# (Schema, Struktur, Einstellungen). Inhalte sind davon unabhängig, die liegen in Sanity.
+# Braucht das Repository-Secret SANITY_AUTH_TOKEN: ein API-Token des Sanity-Projekts mit der Berechtigung
+# «Deploy Studio» (sanity.io/manage → Projekt → API → Tokens). Ohne Secret wird der Schritt übersprungen.
+name: Studio veröffentlichen
+
+on:
+  push:
+    branches: [master]
+    paths: ["studio/**", ".github/workflows/studio.yml"]
+  workflow_dispatch:
+
+concurrency:
+  group: studio-deploy
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: studio
+    env:
+      SANITY_AUTH_TOKEN: ${{ secrets.SANITY_AUTH_TOKEN }}
+    steps:
+      - name: Secret vorhanden?
+        id: check
+        run: |
+          if [ -z "$SANITY_AUTH_TOKEN" ]; then
+            echo "::warning::SANITY_AUTH_TOKEN fehlt – das Studio wird nicht veröffentlicht."
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+          fi
+        working-directory: .
+      - uses: actions/checkout@v4
+        if: steps.check.outputs.skip != 'true'
+      - uses: actions/setup-node@v4
+        if: steps.check.outputs.skip != 'true'
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: studio/package-lock.json
+      - run: npm ci
+        if: steps.check.outputs.skip != 'true'
+      - run: npx sanity deploy --yes
+        if: steps.check.outputs.skip != 'true'
