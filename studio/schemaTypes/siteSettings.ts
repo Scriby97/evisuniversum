@@ -201,11 +201,12 @@ export const siteSettings = defineType({
       group: 'order',
     }),
     defineField({
-      name: 'twintQr',
-      title: 'TWINT-QR-Code',
+      name: 'twintLink',
+      title: 'TWINT-Zahlungslink',
       description:
-        'Dein Firmen-QR-Code. Ist er hinterlegt, können Kundinnen im Warenkorb «TWINT» wählen (nicht bei Produkten auf Anfrage). Leer lassen = nur QR-Rechnung.',
-      type: 'image',
+        'Dein Zahlungslink aus dem TWINT-Geschäftskonto (beginnt mit https://). Ist er hinterlegt, können Kundinnen im Warenkorb «TWINT» wählen und nach der Bestellung direkt bezahlen (nicht bei Produkten auf Anfrage). Leer lassen = nur QR-Rechnung. Den TWINT-QR-Code selbst darf man laut TWINT nicht online zeigen.',
+      type: 'url',
+      validation: (r) => r.uri({scheme: ['https']}),
       group: 'order',
     }),
     defineField({

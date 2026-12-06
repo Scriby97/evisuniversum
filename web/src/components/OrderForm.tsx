@@ -1,6 +1,5 @@
 "use client";
 
-import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useState, type FormEvent } from "react";
 import { clearCart, pruneCart, setQuantity, useCart, usePrunedCount } from "@/lib/cart";
@@ -43,7 +42,7 @@ export function OrderForm({
   envelopeMaxItems,
   freeShippingFrom,
   giftWrapPrice,
-  twintQrUrl,
+  twintLink,
 }: {
   products: OrderProduct[];
   /** envelope = Versandtasche für kleine Sendungen, sonst Paket */
@@ -52,7 +51,8 @@ export function OrderForm({
   envelopeMaxItems: number;
   freeShippingFrom?: number;
   giftWrapPrice?: number;
-  twintQrUrl?: string;
+  /** TWINT-Zahlungslink aus dem Studio (der QR-Code selbst darf laut TWINT nicht online stehen) */
+  twintLink?: string;
 }) {
   const cart = useCart();
   const [status, setStatus] = useState<Status>("idle");
@@ -105,8 +105,8 @@ export function OrderForm({
   const shipping = !needsShipping || (freeShipping && shippingOption === options[0]) ? 0 : shippingOption.price;
   const total = subtotal + shipping + wrapping;
   const hasRequests = lines.some((l) => l.onRequest);
-  // TWINT nur mit hinterlegtem QR-Code und ohne Produkte auf Anfrage (dort steht der Preis noch nicht fest)
-  const canTwint = Boolean(twintQrUrl) && !hasRequests;
+  // TWINT nur mit hinterlegtem Zahlungslink und ohne Produkte auf Anfrage (dort steht der Preis noch nicht fest)
+  const canTwint = Boolean(twintLink) && !hasRequests;
   const paymentMethod: Payment = canTwint ? payment : "invoice";
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
@@ -174,7 +174,7 @@ export function OrderForm({
         Bestellnummer: orderNo,
         Zahlungsart:
           paymentMethod === "twint"
-            ? "TWINT – Kundin bezahlt direkt nach der Bestellung per QR-Code (Zahlungseingang prüfen)"
+            ? "TWINT – Kundin bezahlt direkt nach der Bestellung über den Zahlungslink (Zahlungseingang prüfen)"
             : "QR-Rechnung per E-Mail",
         Name: form.get("name"),
         email: form.get("email"),
@@ -210,7 +210,7 @@ export function OrderForm({
   }
 
   if (status === "success" && placed) {
-    if (placed.payment === "twint" && twintQrUrl) {
+    if (placed.payment === "twint" && twintLink) {
       return (
         <div className="flex flex-col gap-5 rounded-2xl bg-white p-6 shadow-sm">
           <div>
@@ -219,33 +219,39 @@ export function OrderForm({
               Bestellnummer <strong className="text-ink">{placed.orderNo}</strong> – jetzt nur noch mit TWINT bezahlen:
             </p>
           </div>
-          <div className="grid items-center gap-6 sm:grid-cols-[auto_1fr]">
-            <div className="relative mx-auto aspect-[1026/1591] w-56">
-              <Image
-                src={twintQrUrl}
-                alt="TWINT-QR-Code von evi’s universum"
-                fill
-                sizes="224px"
-                loading="eager"
-                className="object-contain"
-              />
+          <dl className="grid gap-3 rounded-xl bg-sand/60 p-4 sm:grid-cols-2">
+            <div>
+              <dt className="text-sm text-muted">Betrag</dt>
+              <dd className="flex items-center gap-3">
+                <strong className="text-2xl text-ink">{formatPrice(placed.total)}</strong>
+                <CopyButton value={placed.total.toFixed(2)} label="Betrag kopieren" />
+              </dd>
             </div>
-            <ol className="flex list-decimal flex-col gap-2 pl-5 text-muted">
-              <li>TWINT-App öffnen und den QR-Code scannen.</li>
-              <li>
-                Betrag eingeben: <strong className="text-lg text-ink">{formatPrice(placed.total)}</strong>
-              </li>
-              <li>
-                Falls TWINT eine Mitteilung erlaubt: Bestellnummer <strong className="text-ink">{placed.orderNo}</strong>{" "}
-                angeben.
-              </li>
-              <li>Zahlung bestätigen – fertig! Sobald sie eingegangen ist, mache ich mich an die Arbeit.</li>
-            </ol>
-          </div>
-          <p className="text-sm text-muted">
-            Bestellst du auf dem Handy? Dann scanne den Code von einem zweiten Gerät aus. Klappt es nicht, schreib mir
-            einfach – dann schicke ich dir eine QR-Rechnung.
-          </p>
+            <div>
+              <dt className="text-sm text-muted">Bestellnummer (als Mitteilung)</dt>
+              <dd className="flex items-center gap-3">
+                <strong className="text-lg text-ink">{placed.orderNo}</strong>
+                <CopyButton value={placed.orderNo} label="Bestellnummer kopieren" />
+              </dd>
+            </div>
+          </dl>
+          <a
+            href={twintLink}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="self-start rounded-full bg-accent px-6 py-3 text-lg font-semibold text-white hover:bg-accent-dark"
+          >
+            Jetzt mit TWINT bezahlen
+          </a>
+          <ol className="flex list-decimal flex-col gap-2 pl-5 text-muted">
+            <li>Auf «Jetzt mit TWINT bezahlen» tippen – auf dem Handy öffnet sich die TWINT-App, am Computer die Zahlungsseite von TWINT.</li>
+            <li>
+              Falls TWINT danach fragt: Betrag <strong className="text-ink">{formatPrice(placed.total)}</strong> und als Mitteilung die
+              Bestellnummer <strong className="text-ink">{placed.orderNo}</strong> eingeben.
+            </li>
+            <li>Zahlung bestätigen – fertig! Sobald sie eingegangen ist, mache ich mich an die Arbeit.</li>
+          </ol>
+          <p className="text-sm text-muted">Klappt es nicht, schreib mir einfach – dann schicke ich dir eine QR-Rechnung.</p>
           <OrderCopy placed={placed} />
         </div>
       );
@@ -466,7 +472,7 @@ export function OrderForm({
         <input type="checkbox" name="botcheck" className="hidden" tabIndex={-1} autoComplete="off" />
       </fieldset>
 
-      {twintQrUrl && (
+      {twintLink && (
         <fieldset className="flex flex-col gap-2 text-sm">
           <legend className="mb-3 font-serif text-2xl">Bezahlung</legend>
           <label className="flex items-center gap-2">
@@ -514,7 +520,7 @@ export function OrderForm({
       </button>
       <p className="text-xs text-muted">
         {paymentMethod === "twint"
-          ? "Nach dem Absenden zeige ich dir den TWINT-QR-Code und den Betrag."
+          ? "Nach dem Absenden zeige ich dir den Betrag und den Knopf zum Bezahlen mit TWINT."
           : "Du bezahlst bequem per QR-Rechnung, die du nach der Bestellung per E-Mail erhältst."} Es gelten die{" "}
         <Link href="/agb" className="underline">
           AGB
@@ -539,5 +545,28 @@ function OrderCopy({ placed }: { placed: Placed }) {
         summary={placed.summary}
       />
     </div>
+  );
+}
+
+/** Kleiner Knopf, der einen Wert in die Zwischenablage kopiert (zum Einfügen in TWINT) */
+function CopyButton({ value, label }: { value: string; label: string }) {
+  const [copied, setCopied] = useState(false);
+  return (
+    <button
+      type="button"
+      onClick={async () => {
+        try {
+          await navigator.clipboard.writeText(value);
+          setCopied(true);
+          setTimeout(() => setCopied(false), 2000);
+        } catch {
+          // Zwischenablage nicht erlaubt: Wert steht ja daneben
+        }
+      }}
+      aria-label={label}
+      className="rounded-full border border-ink/20 px-3 py-1 text-xs font-semibold text-muted hover:border-ink hover:text-ink"
+    >
+      {copied ? "Kopiert ✓" : "Kopieren"}
+    </button>
   );
 }

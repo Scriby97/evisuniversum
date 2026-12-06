@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { RichText } from "@/components/RichText";
 import { OrderForm } from "@/components/OrderForm";
-import { getProducts, getSettings, imageUrl } from "@/lib/sanity";
+import { getProducts, getSettings } from "@/lib/sanity";
 
 export const metadata: Metadata = { title: "Warenkorb", alternates: { canonical: "/bestellen" } };
 
@@ -35,7 +35,7 @@ export default async function OrderPage() {
           envelopeMaxItems={settings.envelopeMaxItems ?? 3}
           freeShippingFrom={settings.freeShippingFrom}
           giftWrapPrice={settings.giftWrapPrice}
-          twintQrUrl={imageUrl(settings.twintQr) ?? undefined}
+          twintLink={settings.twintLink ?? undefined}
         />
       </div>
       <aside className="flex flex-col gap-6 self-start rounded-2xl bg-sand/60 p-6 text-sm print:hidden">

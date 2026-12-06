@@ -41,7 +41,7 @@ test("Bestellung mit QR-Rechnung: Mail an Evi, Lagerabzug, Bestätigung", async 
   await expect(cartCount(page)).toHaveAccessibleName("Warenkorb (0)");
 });
 
-test("Bestellung mit TWINT zeigt QR-Code und Betrag", async ({ page }) => {
+test("Bestellung mit TWINT zeigt Betrag und Zahlungslink, keinen QR-Code", async ({ page }) => {
   const { forms } = await mockServices(page);
   await addTasche(page);
   await page.goto("/bestellen");
@@ -49,8 +49,9 @@ test("Bestellung mit TWINT zeigt QR-Code und Betrag", async ({ page }) => {
   await page.getByLabel(/TWINT – direkt/).check();
   await page.getByRole("button", { name: "Verbindlich bestellen" }).click();
   await expect(page.getByText("jetzt nur noch mit TWINT bezahlen")).toBeVisible();
-  await expect(page.getByRole("img", { name: /TWINT-QR-Code/ })).toBeVisible();
-  await expect(page.locator("ol")).toContainText("CHF 41.50");
+  await expect(page.getByRole("link", { name: "Jetzt mit TWINT bezahlen" })).toHaveAttribute("href", "https://pay.twint.example/e2e-test");
+  await expect(page.getByRole("img", { name: /TWINT/ })).toHaveCount(0);
+  await expect(page.locator("dl")).toContainText("CHF 41.50");
   expect(forms[0].Zahlungsart).toMatch(/^TWINT/);
 });
 

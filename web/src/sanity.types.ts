@@ -271,13 +271,7 @@ export type SiteSettings = {
     _key: string;
   }>;
   envelopeMaxItems?: number;
-  twintQr?: {
-    asset?: SanityImageAssetReference;
-    media?: unknown;
-    hotspot?: SanityImageHotspot;
-    crop?: SanityImageCrop;
-    _type: "image";
-  };
+  twintLink?: string;
   giftWrapPrice?: number;
   freeShippingFrom?: number;
   faqs?: Array<{
@@ -501,13 +495,7 @@ export type SETTINGS_QUERY_RESULT = {
     _key: string;
   }>;
   envelopeMaxItems?: number;
-  twintQr?: {
-    asset?: SanityImageAssetReference;
-    media?: unknown;
-    hotspot?: SanityImageHotspot;
-    crop?: SanityImageCrop;
-    _type: "image";
-  };
+  twintLink?: string;
   giftWrapPrice?: number;
   freeShippingFrom?: number;
   faqs?: Array<{

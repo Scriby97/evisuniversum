@@ -17,7 +17,7 @@ export const e2eSettings: SiteSettings = {
   envelopeMaxItems: 3,
   freeShippingFrom: 100,
   giftWrapPrice: 5,
-  twintQr: { _type: "image", asset: { _type: "reference", _ref: "image-e2etwint-100x150-png" } },
+  twintLink: "https://pay.twint.example/e2e-test",
   ownerName: "Test Inhaberin",
   address: "Teststrasse 1\n3600 Thun",
   email: "shop@example.ch",
